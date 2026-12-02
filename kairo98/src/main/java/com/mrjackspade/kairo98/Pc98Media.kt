@@ -33,7 +33,9 @@ object Pc98Media {
             "hdi" to UiText.res(FrontendR.string.kairo_hard_disk)),
         maxBytes = mapOf("fd" to 64L * 1024 * 1024, "cd" to 2L * 1024 * 1024 * 1024, "hdi" to 4L * 1024 * 1024 * 1024),
         guestName = "PC-98",
-        data = mapOf("ccd" to listOf("img")))
+        data = mapOf("ccd" to listOf("img")),
+        // CD-ROMs are read-only; floppies and hard disks (HDI) are the player's to change.
+        readOnly = setOf("cd"))
 
     fun extension(name: String): String = name.substringAfterLast('.', "").lowercase(Locale.ROOT)
     fun supported(name: String) = format.isImage(name)
