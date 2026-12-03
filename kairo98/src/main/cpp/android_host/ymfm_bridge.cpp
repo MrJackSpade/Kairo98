@@ -58,12 +58,16 @@ public:
             m_2608->reset();
             m_clock_step = 48;
             m_native_rate = m_2608->sample_rate(7987200);
+            m_fm_gain = gain(kNp2FmPeak, kYm2608FmPeak);
+            m_ssg_gain = gain(kNp2SsgSwing, kYm2608SsgSwing);
         } else {
             m_2203 = std::make_unique<ymfm::ym2203>(*this);
             m_2203->set_fidelity(ymfm::OPN_FIDELITY_MIN);
             m_2203->reset();
             m_clock_step = 24;
             m_native_rate = m_2203->sample_rate(3993600);
+            m_fm_gain = gain(kNp2FmPeak, kYm2203FmPeak);
+            m_ssg_gain = gain(kNp2SsgSwing, kYm2203SsgSwing);
         }
     }
 
@@ -126,10 +130,11 @@ public:
                 advance_timers();
             }
             if (samples) {
-                pcm[frame * 2] += static_cast<int32_t>(
-                    (fm_left * m_fm_volume + ssg * m_ssg_volume) / (samples * 128));
-                pcm[frame * 2 + 1] += static_cast<int32_t>(
-                    (fm_right * m_fm_volume + ssg * m_ssg_volume) / (samples * 128));
+                const int64_t fm_scale = int64_t(m_fm_volume) * m_fm_gain;
+                const int64_t ssg_part = ssg * m_ssg_volume * m_ssg_gain;
+                const int64_t divisor = int64_t(samples) * 128 << kGainBits;
+                pcm[frame * 2] += static_cast<int32_t>((fm_left * fm_scale + ssg_part) / divisor);
+                pcm[frame * 2 + 1] += static_cast<int32_t>((fm_right * fm_scale + ssg_part) / divisor);
             }
         }
     }
@@ -152,6 +157,24 @@ public:
     }
 
 private:
+    // ymfm's FM bus (FM with ADPCM, the chip's own digital mix) and its SSG come out at ymfm's
+    // scale; how loud each is against the other is the sound board's analog mix, which ymfm does
+    // not model. They are put at the levels np2's own generators (opngen, psggen) give them, as
+    // everything else in the mix (PCM86, the rhythm WAVs, the beep) still is (Kairo98#139). At
+    // volume 128, one FM channel at full output peaks at 18782 in opngen; one SSG channel at full
+    // volume swings 6144 either side of zero in psggen. In ymfm one FM channel peaks at 4084 on
+    // the YM2608 and 8176 on the YM2203; one SSG channel swings from 0 to 10921 on the YM2608 and
+    // to 16382 on the YM2203, half of which is its swing. tools/ymfm_balance_test.cpp measures
+    // both against the generators.
+    static constexpr int kGainBits = 16;
+    static constexpr double kNp2FmPeak = 18782, kNp2SsgSwing = 6144;
+    static constexpr double kYm2608FmPeak = 4084, kYm2608SsgSwing = 10921 / 2.0;
+    static constexpr double kYm2203FmPeak = 8176, kYm2203SsgSwing = 16382 / 2.0;
+
+    static int64_t gain(double np2, double ymfm) {
+        return static_cast<int64_t>(np2 / ymfm * (1 << kGainBits) + 0.5);
+    }
+
     void advance_timers() {
         for (uint32_t timer = 0; timer < 2; ++timer) {
             if (m_timers[timer] < 0) continue;
@@ -177,6 +200,8 @@ private:
     uint64_t m_phase = 0;
     uint32_t m_fm_volume = 128;
     uint32_t m_ssg_volume = 128;
+    int64_t m_fm_gain = 1 << kGainBits;
+    int64_t m_ssg_gain = 1 << kGainBits;
 };
 
 struct Command {

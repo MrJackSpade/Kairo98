@@ -14,7 +14,7 @@ The copied source has no `sound/fmgen/`, `sound/mame/`, `fpemul_dosbox.c`, or `f
 
 ## ymfm snapshot
 
-A pinned [ymfm](https://github.com/aaronsgiles/ymfm) source snapshot is in `third_party/ymfm/`. Its root `.gitignore` was omitted; the `LICENSE` file, source, and examples are preserved. Android compiles only `ymfm_opn.cpp`, `ymfm_adpcm.cpp`, and `ymfm_ssg.cpp` from this snapshot. The project-owned adapter is `kairo98/src/main/cpp/android_host/ymfm_bridge.cpp`; it receives 21/W OPNA register writes and supplies FM, SSG, and ADPCM-B PCM to the sound mixer. The adapter uses the existing 21/W 256 KiB ADPCM RAM. It reads an optional user-imported 8 KiB `ym2608_adpcm_rom.bin` for ymfm's rhythm channels; without that ROM, the legacy 21/W rhythm WAV path remains available for external `2608_*.wav` files. No rhythm ROM or WAV is bundled.
+A pinned [ymfm](https://github.com/aaronsgiles/ymfm) source snapshot is in `third_party/ymfm/`. Its root `.gitignore` was omitted; the `LICENSE` file, source, and examples are preserved. Android compiles only `ymfm_opn.cpp`, `ymfm_adpcm.cpp`, and `ymfm_ssg.cpp` from this snapshot. The project-owned adapter is `kairo98/src/main/cpp/android_host/ymfm_bridge.cpp`; it receives 21/W OPNA register writes and supplies FM, SSG, and ADPCM-B PCM to the sound mixer, scaling ymfm's FM bus and SSG to the levels 21/W's own opngen and psggen give them (`tools/ymfm_balance_test.cpp` checks this). The adapter uses the existing 21/W 256 KiB ADPCM RAM. It reads an optional user-imported 8 KiB `ym2608_adpcm_rom.bin` for ymfm's rhythm channels; without that ROM, the legacy 21/W rhythm WAV path remains available for external `2608_*.wav` files. No rhythm ROM or WAV is bundled.
 
 ## Spleen bitmap font
 
